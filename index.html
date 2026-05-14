@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>暂停一下</title>
+<style>
+  :root {
+    --bg: #fdf5ef;
+    --text: #3d2b1f;
+    --muted: #8c6e60;
+    --label: #c4a898;
+    --light-muted: #bfa89e;
+    --ring-track: #f0e0d6;
+    --ring-fill: #c5b4e8;
+    --purple: #9b86d4;
+    --purple-bg: #f0ecfb;
+    --orange: #f07a5a;
+    --orange-light: #fde8e1;
+    --orange-tag-bg: #fdf0ee;
+    --card-bg: #ffffff;
+    --card-border: #f0e0d6;
+    --soft-btn-bg: #f5efe8;
+    --shadow: rgba(240,122,90,0.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 420px;
+    padding: 40px 28px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100dvh;
+    justify-content: center;
+  }
+
+  /* ── state visibility ── */
+  .state { display: none; width: 100%; flex-direction: column; align-items: center; }
+  .state.active { display: flex; }
+
+  /* ══════════════════════════════════════
+     IDLE
+     ══════════════════════════════════════ */
+  .idle-logo {
+    font-size: 14px;
+    letter-spacing: 3px;
+    color: var(--text);
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+  }
+
+  .idle-label {
+    font-size: 13px;
+    color: var(--label);
+    font-weight: 700;
+    letter-spacing: 4px;
+    margin-bottom: 4px;
+  }
+
+  .idle-q {
+    font-size: 40px;
+    color: var(--text);
+    font-weight: 900;
+    margin-bottom: 10px;
+  }
+
+  .idle-sub {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 36px;
+  }
+
+  .btn-start-wrap {
+    position: relative;
+    width: 220px;
+    height: 220px;
+  }
+
+  .btn-start {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 2px solid var(--card-border);
+    background: transparent;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    z-index: 1;
+  }
+
+  .btn-start:active {
+    background: rgba(240, 122, 90, 0.06);
+    border-color: var(--orange);
+  }
+
+  .btn-start::before {
+    content: '';
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    border: 1px solid var(--card-border);
+    opacity: 0.4;
+    animation: pulse-ring 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-ring {
+    0%, 100% { transform: scale(0.92); opacity: 0.4; }
+    50% { transform: scale(1.08); opacity: 0.8; }
+  }
+
+  .idle-footer {
+    margin-top: 32px;
+    font-size: 12px;
+    color: var(--label);
+    line-height: 1.8;
+  }
+
+  /* ══════════════════════════════════════
+     ACTIVE (timer)
+     ══════════════════════════════════════ */
+  .ring-wrap {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin: 0 auto;
+  }
+
+  .ring-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .ring-track {
+    fill: none;
+    stroke: var(--ring-track);
+    stroke-width: 10;
+  }
+
+  .ring-fill {
+    fill: none;
+    stroke: var(--purple);
+    stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.3s linear;
+  }
+
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ring-time {
+    font-size: 48px;
+    color: var(--text);
+    font-weight: 900;
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+
+  .ring-unit {
+    font-size: 14px;
+    color: var(--label);
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  .timer-hint {
+    display: block;
+    margin-top: 24px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--muted);
+    line-height: 1.8;
+    min-height: 48px;
+    padding: 0 12px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Q&A ── */
+  .qa-wrap {
+    margin-top: 16px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .qa-option {
+    display: block;
+    width: 100%;
+    padding: 16px 24px;
+    border: 3px solid var(--ring-fill);
+    border-radius: 20px;
+    background: var(--card-bg);
+    color: var(--purple);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+
+  .qa-option:active {
+    background: var(--purple-bg);
+    border-color: var(--purple);
+    color: #7b66c4;
+  }
+
+  .qa-option.picked {
+    background: var(--purple-bg);
+    border-color: var(--purple);
+    color: #7b66c4;
+    pointer-events: none;
+  }
+
+  .qa-followup {
+    margin-top: 16px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--purple);
+    letter-spacing: 0.5px;
+    animation: fadeInUp 0.3s ease;
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .btn-early {
+    margin-top: 32px;
+    background: transparent;
+    border: 3px solid var(--card-border);
+    border-radius: 50px;
+    padding: 12px 32px;
+    color: var(--label);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+  }
+
+  /* ══════════════════════════════════════
+     DONE
+     ══════════════════════════════════════ */
+  .done-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: var(--purple-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    color: var(--purple);
+    font-weight: 700;
+    margin-bottom: 28px;
+  }
+
+  .done-title {
+    font-size: 22px;
+    color: var(--text);
+    font-weight: 800;
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+
+  .done-desc {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.8;
+    margin-bottom: 40px;
+  }
+
+  .btn-cta {
+    display: inline-block;
+    background: var(--orange);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    padding: 18px 44px;
+    border-radius: 50px;
+    text-decoration: none;
+    letter-spacing: 2px;
+    box-shadow: 0 12px 36px rgba(240,122,90,0.35);
+    transition: opacity 0.2s;
+  }
+
+  .btn-cta:active { opacity: 0.85; }
+
+  .done-footer {
+    margin-top: 20px;
+    font-size: 12px;
+    color: var(--label);
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- ═══ IDLE ═══ -->
+  <div class="state active" id="state-idle">
+    <div class="idle-logo">EatGuard</div>
+    <div class="idle-label">现在这一刻</div>
+    <div class="idle-q">试试暂停一下</div>
+    <div class="idle-sub">不需要忍住什么<br>只是给自己一个呼吸的空间</div>
+    <div class="btn-start-wrap">
+      <button class="btn-start" id="btn-start" aria-label="开始">开始</button>
+    </div>
+    <div class="idle-footer">不会记录任何信息<br>关掉页面就消失</div>
+  </div>
+
+  <!-- ═══ ACTIVE ═══ -->
+  <div class="state" id="state-active">
+    <div class="ring-wrap">
+      <svg class="ring-svg" viewBox="0 0 120 120">
+        <circle class="ring-track" cx="60" cy="60" r="52"/>
+        <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="52"
+          stroke-dasharray="326.73"
+          stroke-dashoffset="0"/>
+      </svg>
+      <div class="ring-center">
+        <span class="ring-time" id="time-display">1:00</span>
+        <span class="ring-unit" id="time-unit">秒</span>
+      </div>
+    </div>
+
+    <span class="timer-hint" id="timer-hint"></span>
+
+    <div class="qa-wrap" id="qa-wrap"></div>
+    <div class="qa-followup" id="qa-followup" style="display:none"></div>
+
+    <button class="btn-early" id="btn-early">提前结束</button>
+  </div>
+
+  <!-- ═══ DONE ═══ -->
+  <div class="state" id="state-done">
+    <div class="done-icon">—</div>
+    <div class="done-title">你刚刚给自己<br>创造了一分钟的暂停</div>
+    <div class="done-desc">每个人都会有这样的时刻<br>这不是你的问题</div>
+    <a class="btn-cta" href="weixin://dl/business/?t=YOUR_SCHEME" id="btn-miniprogram">在小程序中继续</a>
+    <div class="done-footer">EatGuard · 照顾自己，不是控制自己</div>
+  </div>
+
+</div>
+
+<script>
+// ── 脚本：空间想象 Q&A（来自 VOID_MODE）──
+const SCRIPT = [
+  { at: 55, type: 'narrative', text: '想象你正走进一个你熟悉的地方。从门口开始。' },
+  { at: 49, type: 'qa',
+    text: '门是开着的还是关着的？',
+    options: ['开着的', '关着的', '看不清'],
+    followUp: '嗯，你看到了那扇门。'
+  },
+  { at: 37, type: 'qa',
+    text: '走进去。地板是什么颜色的？',
+    options: ['深色的', '浅色的', '没注意'],
+    followUp: '好的，地面就在你脚下。'
+  },
+  { at: 26, type: 'narrative', text: '你站在房间里。感受一下脚下地面的质感，是光滑的还是有一点粗糙的。' },
+  { at: 18, type: 'qa',
+    text: '有没有窗户？光从哪里来？',
+    options: ['有窗户，自然光', '有灯光', '不太亮'],
+    followUp: '嗯，光落在你周围。'
+  },
+  { at: 5,  type: 'narrative', text: '你就在这里。不需要做任何事，不需要去任何地方。' }
+]
+
+const TOTAL = 60       // seconds
+const RING_LEN = 326.73 // 2 * PI * 52
+
+let timer = null
+let followUpTimer = null
+let remaining = TOTAL
+let scriptIdx = 0
+let paused = false
+let running = false
+
+// ── DOM refs ──
+const $idle  = document.getElementById('state-idle')
+const $active = document.getElementById('state-active')
+const $done  = document.getElementById('state-done')
+
+const $ringFill = document.getElementById('ring-fill')
+const $timeDisplay = document.getElementById('time-display')
+const $timeUnit = document.getElementById('time-unit')
+const $hint = document.getElementById('timer-hint')
+const $qaWrap = document.getElementById('qa-wrap')
+const $qaFollowup = document.getElementById('qa-followup')
+
+// ── state helpers ──
+function show(id) {
+  [$idle, $active, $done].forEach(el => el.classList.remove('active'))
+  document.getElementById('state-' + id).classList.add('active')
+}
+
+function updateRing() {
+  const offset = RING_LEN * (1 - remaining / TOTAL)
+  $ringFill.setAttribute('stroke-dashoffset', offset)
+}
+
+function updateTime() {
+  if (remaining >= 60) {
+    const m = Math.floor(remaining / 60)
+    const s = String(remaining % 60).padStart(2, '0')
+    $timeDisplay.textContent = m + ':' + s
+    $timeUnit.textContent = ''
+  } else {
+    $timeDisplay.textContent = remaining
+    $timeUnit.textContent = '秒'
+  }
+}
+
+// ── show a script node ──
+function showNode(node) {
+  $qaWrap.innerHTML = ''
+  $qaFollowup.style.display = 'none'
+
+  if (node.type === 'qa') {
+    $hint.textContent = node.text
+    node.options.forEach((opt, i) => {
+      const btn = document.createElement('button')
+      btn.className = 'qa-option'
+      btn.textContent = opt
+      btn.addEventListener('click', () => pickOption(node, i, btn))
+      $qaWrap.appendChild(btn)
+    })
+    pauseTimer()
+  } else {
+    $hint.textContent = node.text
+  }
+}
+
+function pickOption(node, idx, btn) {
+  // mark all as picked
+  $qaWrap.querySelectorAll('.qa-option').forEach(b => b.classList.add('picked'))
+  // show followup
+  $qaFollowup.textContent = node.followUp || ''
+  $qaFollowup.style.display = 'block'
+
+  // after 2.5s, clear and resume (same as mini-program timer.js)
+  if (followUpTimer) clearTimeout(followUpTimer)
+  followUpTimer = setTimeout(() => {
+    $qaWrap.innerHTML = ''
+    $qaFollowup.style.display = 'none'
+    resumeTimer()
+  }, 2500)
+}
+
+// ── check script nodes ──
+function checkScript() {
+  if (scriptIdx >= SCRIPT.length) return
+  const node = SCRIPT[scriptIdx]
+  if (remaining <= node.at) {
+    scriptIdx++
+    showNode(node)
+  }
+}
+
+// ── timer control ──
+function pauseTimer() {
+  paused = true
+  if (timer) { clearInterval(timer); timer = null }
+}
+
+function resumeTimer() {
+  if (!running) return
+  paused = false
+  if (!timer) {
+    timer = setInterval(tick, 500)
+  }
+}
+
+function tick() {
+  if (paused) return
+
+  remaining--
+  updateRing()
+  updateTime()
+  checkScript()
+
+  if (remaining <= 0) {
+    finish()
+  }
+}
+
+// ── start / finish ──
+function start() {
+  show('active')
+  remaining = TOTAL
+  scriptIdx = 0
+  paused = false
+  running = true
+
+  updateRing()
+  updateTime()
+
+  // show first narrative immediately (like _showFirstNode in timer.js)
+  if (SCRIPT.length > 0 && SCRIPT[0].type === 'narrative') {
+    scriptIdx = 1
+    showNode(SCRIPT[0])
+  }
+
+  timer = setInterval(tick, 500)
+  // immediately tick once so first second registers
+  setTimeout(() => tick(), 1000)
+}
+
+function finish() {
+  running = false
+  if (timer) { clearInterval(timer); timer = null }
+  if (followUpTimer) { clearTimeout(followUpTimer); followUpTimer = null }
+  $qaWrap.innerHTML = ''
+  $qaFollowup.style.display = 'none'
+  show('done')
+}
+
+function abort() {
+  if (!running) return
+  running = false
+  if (timer) { clearInterval(timer); timer = null }
+  if (followUpTimer) { clearTimeout(followUpTimer); followUpTimer = null }
+  remaining = TOTAL
+  scriptIdx = 0
+  paused = false
+  $qaWrap.innerHTML = ''
+  $qaFollowup.style.display = 'none'
+  updateRing()
+  updateTime()
+  show('idle')
+}
+
+// ── bindings ──
+document.getElementById('btn-start').addEventListener('click', start)
+document.getElementById('btn-early').addEventListener('click', abort)
+
+// prevent double-tap zoom on the start button
+document.getElementById('btn-start').addEventListener('touchstart', e => e.preventDefault(), { passive: false })
+</script>
+
+</body>
+</html>
